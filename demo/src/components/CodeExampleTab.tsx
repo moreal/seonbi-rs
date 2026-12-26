@@ -18,8 +18,8 @@ export function CodeExampleTab(props: CodeExampleTabProps) {
   });
 
   return (
-    <Show when={html()} fallback={<pre>{code()}</pre>}>
-      {(highlighted) => <div innerHTML={highlighted()} />}
+    <Show when={html()} fallback={<pre class="text-sm">{code()}</pre>}>
+      {(highlighted) => <div class="text-sm" innerHTML={highlighted()} />}
     </Show>
   );
 }

@@ -37,7 +37,7 @@ export function HighlightedEditor(props: HighlightedEditorProps) {
   createEffect(shownHtml, syncScrollPosition);
 
   return (
-    <div class="highlighted-editor">
+    <div class="relative h-full">
       <Show when={shownHtml()}>
         {(highlighted) => (
           <div

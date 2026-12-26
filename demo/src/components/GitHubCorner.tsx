@@ -21,8 +21,7 @@ export function GitHubCorner() {
         aria-label="View source on GitHub"
       >
         <svg
-          width="80"
-          height="80"
+          class="size-16 md:size-20"
           viewBox="0 0 250 250"
           style={{
             fill: "#151513",

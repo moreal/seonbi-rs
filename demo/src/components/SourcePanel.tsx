@@ -1,5 +1,4 @@
 import { createMemo } from "solid-js";
-import type { JSX } from "@solidjs/web";
 import type { HighlighterCore } from "shiki/core";
 import type { AppState, Dispatch } from "../types";
 import {
@@ -10,25 +9,13 @@ import {
 } from "../App";
 import { CodeExampleTab } from "./CodeExampleTab";
 import { HighlightedEditor } from "./HighlightedEditor";
-import { Tabs, type TabItem } from "./Tabs";
+import { PanelTabs, ScrollablePane, type PanelTab } from "./PanelTabs";
 
 interface SourcePanelProps {
   state: AppState;
   dispatch: Dispatch;
   highlighter: HighlighterCore | null;
 }
-
-const CODE_TAB_PANE_STYLE: JSX.CSSProperties = {
-  "margin-top": "1rem",
-  height: "calc(100vh - 450px)",
-  width: "540px",
-  overflow: "scroll",
-};
-
-const EDITOR_TAB_PANE_STYLE: JSX.CSSProperties = {
-  ...CODE_TAB_PANE_STYLE,
-  overflow: "hidden",
-};
 
 function buildHttpRequestText(state: AppState): string {
   const body = buildHttpRequestBody(state);
@@ -47,33 +34,29 @@ export function SourcePanel(props: SourcePanelProps) {
     props.state.source.text ??
     "(HTML cannot be reverted to Markdown.  If you change this Markdown text, the raw HTML you wrote will go.)";
 
-  const markdownTab: TabItem = {
+  const markdownTab: PanelTab = {
     key: "commonmark",
     title: () => (props.state.source.contentType === "text/plain" ? "Text" : "Markdown"),
     content: () => (
-      <div style={EDITOR_TAB_PANE_STYLE}>
-        <HighlightedEditor
-          value={textValue()}
-          language={props.state.source.contentType === "text/plain" ? null : "markdown"}
-          highlighter={props.highlighter}
-          onChange={(text) => props.dispatch({ type: "UPDATE_SOURCE_TEXT", text })}
-        />
-      </div>
+      <HighlightedEditor
+        value={textValue()}
+        language={props.state.source.contentType === "text/plain" ? null : "markdown"}
+        highlighter={props.highlighter}
+        onChange={(text) => props.dispatch({ type: "UPDATE_SOURCE_TEXT", text })}
+      />
     ),
   };
 
-  const htmlTab: TabItem = {
+  const htmlTab: PanelTab = {
     key: "html",
     title: () => "HTML",
     content: () => (
-      <div style={EDITOR_TAB_PANE_STYLE}>
-        <HighlightedEditor
-          value={props.state.source.html}
-          language="xml"
-          highlighter={props.highlighter}
-          onChange={(html) => props.dispatch({ type: "UPDATE_SOURCE_HTML", html })}
-        />
-      </div>
+      <HighlightedEditor
+        value={props.state.source.html}
+        language="xml"
+        highlighter={props.highlighter}
+        onChange={(html) => props.dispatch({ type: "UPDATE_SOURCE_HTML", html })}
+      />
     ),
   };
 
@@ -82,17 +65,17 @@ export function SourcePanel(props: SourcePanelProps) {
     title: string,
     language: "javascript" | "python" | "http",
     buildCode: (state: AppState) => string,
-  ): TabItem => ({
+  ): PanelTab => ({
     key,
     title: () => title,
     content: () => (
-      <div style={CODE_TAB_PANE_STYLE}>
+      <ScrollablePane>
         <CodeExampleTab
           code={buildCode(props.state)}
           language={language}
           highlighter={props.highlighter}
         />
-      </div>
+      </ScrollablePane>
     ),
   });
 
@@ -108,8 +91,9 @@ export function SourcePanel(props: SourcePanelProps) {
   );
 
   return (
-    <Tabs
-      items={tabs()}
+    <PanelTabs
+      label="Source"
+      tabs={tabs()}
       activeKey={props.state.sourceTab}
       onSelect={(tab) => props.dispatch({ type: "SET_SOURCE_TAB", tab })}
     />

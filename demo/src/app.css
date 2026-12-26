@@ -1,24 +1,21 @@
-.safe-area-bottom {
-  padding-bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
+@layer ui-sdk;
+
+@import "tailwindcss";
+@import "./solid-ui.css";
+@plugin "@tailwindcss/typography";
+
+.rendered-result :where(blockquote p)::before,
+.rendered-result :where(blockquote p)::after {
+  content: none;
 }
 
-.highlighted-editor {
-  position: relative;
-  height: 100%;
-  overflow: hidden;
-  border: var(--bs-border-width) solid var(--bs-border-color);
-  border-radius: var(--bs-border-radius);
-  background: #fff;
-}
-
-.highlighted-editor:focus-within {
-  border-color: rgba(var(--bs-primary-rgb), 0.6);
-  box-shadow: 0 0 0 0.25rem rgba(var(--bs-primary-rgb), 0.25);
+.rendered-result :where(:not(pre) > code) {
+  @apply rounded bg-muted px-1 py-0.5;
 }
 
 .highlighted-editor__input,
 .highlighted-editor__highlight .shiki {
-  font-family: SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+  font-family: var(--font-mono);
   font-size: 0.875rem;
   line-height: 1.5;
   tab-size: 2;
@@ -30,11 +27,8 @@
   width: 100%;
   height: 100%;
   padding: 0.75rem;
-  border: 0;
   border-radius: inherit;
   resize: none;
-  background: transparent;
-  color: var(--bs-body-color);
   overflow: auto;
   white-space: pre;
 }
@@ -45,12 +39,12 @@
 
 .highlighted-editor__input--overlay {
   color: transparent;
-  caret-color: var(--bs-body-color);
+  caret-color: var(--foreground);
   -webkit-text-fill-color: transparent;
 }
 
 .highlighted-editor__input::selection {
-  background: rgba(var(--bs-primary-rgb), 0.28);
+  background: color-mix(in oklch, var(--ring) 40%, transparent);
 }
 
 .highlighted-editor__highlight {
@@ -61,41 +55,13 @@
 }
 
 .highlighted-editor__highlight .shiki {
-  box-sizing: border-box;
   width: max-content;
   min-width: 100%;
   min-height: 100%;
-  margin: 0 !important;
-  padding: 0.75rem !important;
-  background-color: #fff !important;
+  padding: 0.75rem;
 }
 
 .highlighted-editor__highlight .shiki code {
   display: block;
   min-height: 100%;
-}
-
-dialog.modal {
-  max-width: none;
-  max-height: none;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: inherit;
-}
-
-dialog.modal::backdrop {
-  background: transparent;
-}
-
-@starting-style {
-  .tab-pane.fade,
-  .modal.fade,
-  .modal-backdrop.fade {
-    opacity: 0;
-  }
-
-  .modal.fade .modal-dialog {
-    transform: translate(0, -50px);
-  }
 }

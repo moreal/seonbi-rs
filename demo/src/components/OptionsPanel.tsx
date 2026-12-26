@@ -1,4 +1,6 @@
-import { OptionCheck } from "./OptionCheck";
+import { Button } from "~/components/ui/button";
+import { NativeSelect, NativeSelectOption } from "~/components/ui/native-select";
+import { OptionCheckbox, OptionRadios, OptionRow, type RadioOption } from "./OptionControls";
 import { CustomDictionaryModal } from "./CustomDictionaryModal";
 import type {
   AppState,
@@ -9,7 +11,27 @@ import type {
   StopOption,
   HanjaRenderingOption,
   ContentType,
+  Preset,
 } from "../types";
+
+const PRESETS: RadioOption<Preset>[] = [
+  { value: "ko-kr", label: "South Korean" },
+  { value: "ko-kp", label: "North Korean" },
+  { value: "custom", label: "Custom" },
+];
+
+const QUOTES: RadioOption<QuoteOption>[] = [
+  { value: "CurvedQuotes", label: "Curved quotes" },
+  { value: "Guillemets", label: "Guillemets" },
+  { value: "CurvedSingleQuotesWithQ", label: "Curved quotes with <q>" },
+];
+
+const STOPS: RadioOption<StopOption | "AsIs">[] = [
+  { value: "Horizontal", label: "Horizontal" },
+  { value: "HorizontalWithSlashes", label: "Horizontal with slashes" },
+  { value: "Vertical", label: "Vertical" },
+  { value: "AsIs", label: "As is" },
+];
 
 interface OptionsPanelProps {
   state: AppState;
@@ -28,10 +50,6 @@ export function OptionsPanel(props: OptionsPanelProps) {
       type: "SET_CUSTOM_OPTIONS",
       options: { ...opts(), ...partial },
     });
-  }
-
-  function setQuote(quote: QuoteOption) {
-    updateCustom({ quote });
   }
 
   function setCite(value: string) {
@@ -75,16 +93,6 @@ export function OptionsPanel(props: OptionsPanelProps) {
 
   function toggleEmDash(checked: boolean) {
     updateCustom({ emDash: checked });
-  }
-
-  function setStop(value: string) {
-    const map: Record<string, StopOption | null> = {
-      "": null,
-      Horizontal: "Horizontal",
-      HorizontalWithSlashes: "HorizontalWithSlashes",
-      Vertical: "Vertical",
-    };
-    updateCustom({ stop: map[value] ?? null });
   }
 
   function setHanjaRendering(value: string) {
@@ -146,243 +154,141 @@ export function OptionsPanel(props: OptionsPanelProps) {
 
   return (
     <>
-      <form>
-        {/* Row 1: Preset */}
-        <div class="row mb-2">
-          <label class="form-label col-form-label col-sm-1">Preset</label>
-          <div class="col-sm-11 mt-2">
-            <OptionCheck
-              id="preset-ko-kr"
-              type="radio"
-              name="preset"
-              label="South Korean"
-              checked={props.state.preset === "ko-kr"}
-              onChange={() => props.dispatch({ type: "SET_PRESET", preset: "ko-kr" })}
-            />
-            <OptionCheck
-              id="preset-ko-kp"
-              type="radio"
-              name="preset"
-              label="North Korean"
-              checked={props.state.preset === "ko-kp"}
-              onChange={() => props.dispatch({ type: "SET_PRESET", preset: "ko-kp" })}
-            />
-            <OptionCheck
-              id="preset-custom"
-              type="radio"
-              name="preset"
-              label="Custom"
-              checked={props.state.preset === "custom"}
-              onChange={() => props.dispatch({ type: "SET_PRESET", preset: "custom" })}
-            />
-          </div>
-        </div>
+      <form class="grid gap-x-8 gap-y-4 md:grid-cols-2">
+        <OptionRow label="Preset" class="md:col-span-2">
+          <OptionRadios
+            label="Preset"
+            value={props.state.preset}
+            options={PRESETS}
+            onChange={(preset) => props.dispatch({ type: "SET_PRESET", preset })}
+          />
+        </OptionRow>
 
-        {/* Row 2: Quotes + Punctuation */}
-        <div class="row mb-2">
-          <label class="form-label col-form-label col-sm-1">Quotes</label>
-          <div class="col-sm-6 mt-2">
-            <OptionCheck
-              id="quote-curved"
-              type="radio"
-              name="quote"
-              label="Curved quotes"
-              disabled={!isCustom()}
-              checked={isCustom() && opts().quote === "CurvedQuotes"}
-              onChange={() => setQuote("CurvedQuotes")}
-            />
-            <OptionCheck
-              id="quote-guillemets"
-              type="radio"
-              name="quote"
-              label="Guillemets"
-              disabled={!isCustom()}
-              checked={isCustom() && opts().quote === "Guillemets"}
-              onChange={() => setQuote("Guillemets")}
-            />
-            <OptionCheck
-              id="quote-curved-q"
-              type="radio"
-              name="quote"
-              label={<>Curved quotes with &lt;q&gt;</>}
-              disabled={!isCustom()}
-              checked={isCustom() && opts().quote === "CurvedSingleQuotesWithQ"}
-              onChange={() => setQuote("CurvedSingleQuotesWithQ")}
-            />
-          </div>
-          <label class="form-label col-form-label col-sm-1">Punctuation</label>
-          <div class="col-sm-4 mt-2">
-            <OptionCheck
-              id="punct-ellipsis"
-              type="checkbox"
-              label="Ellipsis"
-              disabled={!isCustom()}
-              checked={isCustom() && opts().ellipsis}
-              onChange={toggleEllipsis}
-            />
-            <OptionCheck
-              id="punct-em-dash"
-              type="checkbox"
-              label="Em dash"
-              disabled={!isCustom()}
-              checked={isCustom() && opts().emDash}
-              onChange={toggleEmDash}
-            />
-          </div>
-        </div>
+        <OptionRow label="Quotes">
+          <OptionRadios
+            label="Quotes"
+            value={isCustom() ? opts().quote : null}
+            options={QUOTES}
+            disabled={!isCustom()}
+            onChange={(quote) => updateCustom({ quote })}
+          />
+        </OptionRow>
+        <OptionRow label="Punctuation">
+          <OptionCheckbox
+            label="Ellipsis"
+            disabled={!isCustom()}
+            checked={isCustom() && opts().ellipsis}
+            onChange={toggleEllipsis}
+          />
+          <OptionCheckbox
+            label="Em dash"
+            disabled={!isCustom()}
+            checked={isCustom() && opts().emDash}
+            onChange={toggleEmDash}
+          />
+        </OptionRow>
 
-        {/* Row 3: Arrow + Citation */}
-        <div class="row mb-2">
-          <label class="form-label col-form-label col-sm-1">Arrow</label>
-          <div class="col-sm-6 mt-2">
-            <OptionCheck
-              id="arrow-toggle"
-              type="checkbox"
-              label="Arrow"
-              disabled={!isCustom()}
-              checked={arrowActive()}
-              onChange={toggleArrow}
-            />
-            <OptionCheck
-              id="arrow-bidir"
-              type="checkbox"
-              label="Bidirection"
-              disabled={!arrowActive()}
-              checked={arrowActive() && (opts().arrow?.bidirArrow ?? false)}
-              onChange={toggleBidir}
-            />
-            <OptionCheck
-              id="arrow-double"
-              type="checkbox"
-              label="Double"
-              disabled={!arrowActive()}
-              checked={arrowActive() && (opts().arrow?.doubleArrow ?? false)}
-              onChange={toggleDouble}
-            />
-          </div>
-          <label class="form-label col-form-label col-sm-1">Citation</label>
-          <div class="col-sm-4">
-            <select
-              class="form-select"
-              disabled={!isCustom()}
-              value={isCustom() ? (opts().cite ?? "") : ""}
-              onChange={(e) => setCite(e.currentTarget.value)}
-            >
-              <option value="">As is</option>
-              <option value="AngleQuotes">Angle quotes</option>
-              <option value="AngleQuotesWithCite">Angle quotes with &lt;cite&gt;</option>
-              <option value="CornerBrackets">Corner brackets</option>
-              <option value="CornerBracketsWithCite">Corner brackets with &lt;cite&gt;</option>
-            </select>
-          </div>
-        </div>
+        <OptionRow label="Arrow">
+          <OptionCheckbox
+            label="Arrow"
+            disabled={!isCustom()}
+            checked={arrowActive()}
+            onChange={toggleArrow}
+          />
+          <OptionCheckbox
+            label="Bidirection"
+            disabled={!arrowActive()}
+            checked={arrowActive() && (opts().arrow?.bidirArrow ?? false)}
+            onChange={toggleBidir}
+          />
+          <OptionCheckbox
+            label="Double"
+            disabled={!arrowActive()}
+            checked={arrowActive() && (opts().arrow?.doubleArrow ?? false)}
+            onChange={toggleDouble}
+          />
+        </OptionRow>
+        <OptionRow label="Citation">
+          <NativeSelect
+            class="w-full"
+            aria-label="Citation"
+            disabled={!isCustom()}
+            value={isCustom() ? (opts().cite ?? "") : ""}
+            onChange={(e) => setCite(e.currentTarget.value)}
+          >
+            <NativeSelectOption value="">As is</NativeSelectOption>
+            <NativeSelectOption value="AngleQuotes">Angle quotes</NativeSelectOption>
+            <NativeSelectOption value="AngleQuotesWithCite">
+              Angle quotes with &lt;cite&gt;
+            </NativeSelectOption>
+            <NativeSelectOption value="CornerBrackets">Corner brackets</NativeSelectOption>
+            <NativeSelectOption value="CornerBracketsWithCite">
+              Corner brackets with &lt;cite&gt;
+            </NativeSelectOption>
+          </NativeSelect>
+        </OptionRow>
 
-        {/* Row 4: Hanja */}
-        <div class="row mb-2">
-          <label class="form-label col-form-label col-sm-1">Hanja</label>
-          <div class="col-sm-4">
-            <select
-              class="form-select"
-              disabled={!isCustom()}
-              value={(isCustom() && opts().hanja?.rendering) || ""}
-              onChange={(e) => setHanjaRendering(e.currentTarget.value)}
-            >
-              <option value="">As is</option>
-              <option value="HangulOnly">Hangul only</option>
-              <option value="HanjaInParentheses">Hanja in parentheses</option>
-              <option value="DisambiguatingHanjaInParentheses">
-                Disambiguating hanja in parentheses
-              </option>
-              <option value="HanjaInRuby">Hanja in &lt;ruby&gt;</option>
-            </select>
-          </div>
-          <div class="col-sm-2">
-            <button
-              type="button"
-              class="btn btn-outline-secondary btn-sm p-2"
-              disabled={!hanjaActive()}
-              onClick={() => props.dispatch({ type: "SHOW_CUSTOM_DICTIONARY" })}
-            >
-              Custom dictionary ({dictionarySize()})
-            </button>
-          </div>
-          <div class="col-sm-5 mt-2">
-            <OptionCheck
-              id="hanja-isl"
-              type="checkbox"
-              label="Initial Sound Law"
-              disabled={!hanjaActive()}
-              checked={hanjaActive() && (opts().hanja?.reading.initialSoundLaw ?? false)}
-              onChange={toggleISL}
-            />
-            <OptionCheck
-              id="hanja-kr-stdict"
-              type="checkbox"
-              label="South Korean Standard Dictionary"
-              disabled={!hanjaActive()}
-              checked={
-                hanjaActive() && (opts().hanja?.reading.useDictionaries.has("kr-stdict") ?? false)
-              }
-              onChange={toggleKrStdict}
-            />
-          </div>
-        </div>
+        <OptionRow label="Hanja" class="md:col-span-2">
+          <NativeSelect
+            class="w-full md:w-72"
+            aria-label="Hanja"
+            disabled={!isCustom()}
+            value={(isCustom() && opts().hanja?.rendering) || ""}
+            onChange={(e) => setHanjaRendering(e.currentTarget.value)}
+          >
+            <NativeSelectOption value="">As is</NativeSelectOption>
+            <NativeSelectOption value="HangulOnly">Hangul only</NativeSelectOption>
+            <NativeSelectOption value="HanjaInParentheses">Hanja in parentheses</NativeSelectOption>
+            <NativeSelectOption value="DisambiguatingHanjaInParentheses">
+              Disambiguating hanja in parentheses
+            </NativeSelectOption>
+            <NativeSelectOption value="HanjaInRuby">Hanja in &lt;ruby&gt;</NativeSelectOption>
+          </NativeSelect>
+          <Button
+            variant="outline"
+            disabled={!hanjaActive()}
+            onClick={() => props.dispatch({ type: "SHOW_CUSTOM_DICTIONARY" })}
+          >
+            Custom dictionary ({dictionarySize()})
+          </Button>
+          <OptionCheckbox
+            label="Initial Sound Law"
+            disabled={!hanjaActive()}
+            checked={hanjaActive() && (opts().hanja?.reading.initialSoundLaw ?? false)}
+            onChange={toggleISL}
+          />
+          <OptionCheckbox
+            label="South Korean Standard Dictionary"
+            disabled={!hanjaActive()}
+            checked={
+              hanjaActive() && (opts().hanja?.reading.useDictionaries.has("kr-stdict") ?? false)
+            }
+            onChange={toggleKrStdict}
+          />
+        </OptionRow>
 
-        {/* Row 5: Stop + Type */}
-        <div class="row mb-2">
-          <label class="form-label col-form-label col-sm-1">Stop</label>
-          <div class="col-sm-6 mt-2">
-            <OptionCheck
-              id="stop-horizontal"
-              type="radio"
-              name="stop"
-              label="Horizontal"
-              disabled={!isCustom()}
-              checked={isCustom() && opts().stop === "Horizontal"}
-              onChange={() => setStop("Horizontal")}
-            />
-            <OptionCheck
-              id="stop-horizontal-slashes"
-              type="radio"
-              name="stop"
-              label="Horizontal with slashes"
-              disabled={!isCustom()}
-              checked={isCustom() && opts().stop === "HorizontalWithSlashes"}
-              onChange={() => setStop("HorizontalWithSlashes")}
-            />
-            <OptionCheck
-              id="stop-vertical"
-              type="radio"
-              name="stop"
-              label="Vertical"
-              disabled={!isCustom()}
-              checked={isCustom() && opts().stop === "Vertical"}
-              onChange={() => setStop("Vertical")}
-            />
-            <OptionCheck
-              id="stop-as-is"
-              type="radio"
-              name="stop"
-              label="As is"
-              disabled={!isCustom()}
-              checked={isCustom() && opts().stop === null}
-              onChange={() => setStop("")}
-            />
-          </div>
-          <label class="form-label col-form-label col-sm-1">Type</label>
-          <div class="col-sm-4">
-            <select
-              class="form-select"
-              value={props.state.source.contentType}
-              onChange={(e) => setContentType(e.currentTarget.value)}
-            >
-              <option value="text/html">HTML</option>
-              <option value="application/xhtml+xml">XHTML</option>
-              <option value="text/plain">Plain text</option>
-              <option value="text/markdown">Markdown</option>
-            </select>
-          </div>
-        </div>
+        <OptionRow label="Stop">
+          <OptionRadios
+            label="Stop"
+            value={isCustom() ? (opts().stop ?? "AsIs") : null}
+            options={STOPS}
+            disabled={!isCustom()}
+            onChange={(stop) => updateCustom({ stop: stop === "AsIs" ? null : stop })}
+          />
+        </OptionRow>
+        <OptionRow label="Type">
+          <NativeSelect
+            class="w-full"
+            aria-label="Type"
+            value={props.state.source.contentType}
+            onChange={(e) => setContentType(e.currentTarget.value)}
+          >
+            <NativeSelectOption value="text/html">HTML</NativeSelectOption>
+            <NativeSelectOption value="application/xhtml+xml">XHTML</NativeSelectOption>
+            <NativeSelectOption value="text/plain">Plain text</NativeSelectOption>
+            <NativeSelectOption value="text/markdown">Markdown</NativeSelectOption>
+          </NativeSelect>
+        </OptionRow>
       </form>
       <CustomDictionaryModal
         show={props.state.customDictionaryModalOpen}

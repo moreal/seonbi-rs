@@ -1,3 +1,5 @@
+import { Button } from "~/components/ui/button";
+
 interface TransformButtonProps {
   wasmReady: boolean;
   wasmError: string | null;
@@ -15,13 +17,14 @@ export function TransformButton(props: TransformButtonProps) {
   };
 
   return (
-    <button
-      type="button"
-      class={["btn btn-lg w-100", props.error || props.wasmError ? "btn-secondary" : "btn-primary"]}
+    <Button
+      size="lg"
+      variant={props.error || props.wasmError ? "destructive" : "default"}
+      class="h-auto min-h-11 w-full py-2 text-base whitespace-normal"
       disabled={!props.wasmReady || props.sourceUnchanged}
       onClick={() => props.onTransform()}
     >
       {label()}
-    </button>
+    </Button>
   );
 }

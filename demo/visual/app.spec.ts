@@ -6,6 +6,7 @@ import {
   resultPane,
   selectTab,
   sourceEditor,
+  sourcePane,
   test,
   transform,
   transformButton,
@@ -14,9 +15,9 @@ import {
 const WASM_FILE = "**/*.wasm";
 
 const customPreset = (page: Page) => page.getByRole("radio", { name: "Custom", exact: true });
-const citationSelect = (page: Page) => page.locator("select").nth(0);
-const hanjaSelect = (page: Page) => page.locator("select").nth(1);
-const contentTypeSelect = (page: Page) => page.locator("select").nth(2);
+const citationSelect = (page: Page) => page.getByRole("combobox", { name: "Citation" });
+const hanjaSelect = (page: Page) => page.getByRole("combobox", { name: "Hanja" });
+const contentTypeSelect = (page: Page) => page.getByRole("combobox", { name: "Type" });
 const dictionaryButton = (page: Page) => page.getByRole("button", { name: /^Custom dictionary/ });
 const dictionaryEditor = (page: Page) => page.getByRole("dialog").getByRole("textbox");
 
@@ -49,7 +50,7 @@ test.describe("start", () => {
 
     await expect(transformButton(page)).toHaveText("(Loading WASM...)");
     await expect(transformButton(page)).toBeDisabled();
-    await expect(page.locator(".tab-pane.active .shiki")).toBeVisible();
+    await expect(sourcePane(page).locator(".shiki")).toBeVisible();
     await expectScreenshot(page, "wasm-loading");
 
     release();
@@ -65,7 +66,7 @@ test.describe("start", () => {
 
     await expect(transformButton(page)).toContainText("(Error: CompileError");
     await expect(transformButton(page)).toBeDisabled();
-    await expect(page.locator(".tab-pane.active .shiki")).toBeVisible();
+    await expect(sourcePane(page).locator(".shiki")).toBeVisible();
     await expectScreenshot(page, "wasm-error");
   });
 
@@ -100,7 +101,7 @@ test.describe("tabs", () => {
       await dictionaryEditor(page).fill("漢字 → 한짜");
       await page.keyboard.press("Escape");
       await selectTab(page, name);
-      const pane = page.locator(".tab-pane.active > div").first();
+      const pane = sourcePane(page).locator("> div");
       await pane.evaluate((element) => element.scrollTo(0, element.scrollHeight));
 
       await expectScreenshot(page, `source-${name.toLowerCase()}-custom`);
@@ -127,10 +128,10 @@ test.describe("tabs", () => {
     await page.keyboard.press("ArrowRight");
     await expectSelected("HTML");
     await expectScreenshot(page, "tab-focused");
-    await page.keyboard.press("ArrowDown");
+    await page.keyboard.press("ArrowRight");
     await expectSelected("HTTP");
     await page.keyboard.press("ArrowLeft");
-    await page.keyboard.press("ArrowUp");
+    await page.keyboard.press("ArrowLeft");
     await expectSelected("Markdown");
     await page.keyboard.press("ArrowLeft");
     await expectSelected("Python");
@@ -141,25 +142,6 @@ test.describe("tabs", () => {
     await expect(tab("Render")).toHaveAttribute("aria-selected", "true");
     await expect(page.getByRole("tabpanel", { name: "Markdown" })).toBeVisible();
   });
-});
-
-test("a tab fades in with motion", async ({ browser, baseURL }) => {
-  const context = await browser.newContext({ baseURL, reducedMotion: "no-preference" });
-  const page = await openedApp(await context.newPage());
-  await page.evaluate(() => {
-    const transitions: string[] = [];
-    Object.assign(window, { transitions });
-    document.addEventListener("transitionrun", ({ target, propertyName }) => {
-      const element = target as Element;
-      if (element.matches(".tab-pane.active")) transitions.push(propertyName);
-    });
-  });
-  await selectTab(page, "Code");
-
-  await expect
-    .poll(() => page.evaluate(() => (window as unknown as { transitions: string[] }).transitions))
-    .toEqual(["opacity"]);
-  await context.close();
 });
 
 test.describe("editor", () => {
@@ -240,8 +222,8 @@ test.describe("editor", () => {
 
     await expect
       .poll(() =>
-        page
-          .locator(".tab-pane.active .highlighted-editor__highlight")
+        sourcePane(page)
+          .locator(".highlighted-editor__highlight")
           .evaluate((element) => [element.scrollLeft, element.scrollTop]),
       )
       .toEqual([120, 300]);
@@ -259,7 +241,7 @@ test.describe("editor", () => {
 
   test("hides the highlight while an IME composes", async ({ page }) => {
     await openApp(page);
-    const highlight = page.locator(".tab-pane.active .highlighted-editor__highlight");
+    const highlight = sourcePane(page).locator(".highlighted-editor__highlight");
     await sourceEditor(page).fill("");
     const session = await page.context().newCDPSession(page);
     await session.send("Input.imeSetComposition", {
@@ -392,17 +374,19 @@ test.describe("options", () => {
 test.describe("custom dictionary", () => {
   test("reads the entries while they are typed", { tag: "@mobile" }, async ({ page }) => {
     await openCustomDictionary(await openedApp(page));
-    await expect(page.getByRole("dialog")).toBeFocused();
+    await expect(dictionaryEditor(page)).toBeFocused();
     await expectScreenshot(page, "dictionary-empty", { fullPage: false });
 
     await dictionaryEditor(page).pressSequentially("漢字\n");
     await expect(dictionaryEditor(page)).toHaveValue("漢字 → ");
     await dictionaryEditor(page).pressSequentially("한짜\n國語->궁어");
     await expect(dictionaryEditor(page)).toHaveValue("漢字 → 한짜\n國語 → 궁어");
-    await expect(page.locator(".modal-title")).toHaveText("Custom hanja readings (2)");
+    await expect(page.getByRole("dialog").getByRole("heading")).toHaveText(
+      "Custom hanja readings (2)",
+    );
     await expectScreenshot(page, "dictionary-filled", { fullPage: false });
 
-    await page.locator(".modal-footer").getByRole("button", { name: "Close" }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Close" }).first().click();
     await expect(page.getByRole("dialog")).toHaveCount(0);
     await expect(dictionaryButton(page)).toHaveText("Custom dictionary (2)");
 
@@ -427,12 +411,12 @@ test.describe("custom dictionary", () => {
   test("closes with Escape, the close button, and a click outside", async ({ page }) => {
     await openCustomDictionary(await openedApp(page));
     const dialog = page.getByRole("dialog");
-    await expect(page.locator("body")).toHaveCSS("overflow", "hidden");
+    await expect(page.locator("html")).toHaveCSS("overflow", "hidden");
 
     await page.keyboard.press("Escape");
     await expect(dialog).toHaveCount(0);
-    await expect(page.locator(".modal-backdrop")).toHaveCount(0);
-    await expect(page.locator("body")).toHaveCSS("overflow", "visible");
+    await expect(page.locator('[data-slot="dialog-backdrop"]')).toHaveCount(0);
+    await expect(page.locator("html")).toHaveCSS("overflow", "visible");
     await expect(dictionaryButton(page)).toBeFocused();
 
     await dictionaryButton(page).click();
@@ -441,7 +425,7 @@ test.describe("custom dictionary", () => {
 
     await dictionaryButton(page).click();
     await expect(dialog).toBeVisible();
-    await dialog.locator(".modal-body").click({ position: { x: 5, y: 5 } });
+    await dialog.click({ position: { x: 5, y: 5 } });
     await expect(dialog).toBeVisible();
     await page.mouse.click(2, 200);
     await expect(dialog).toHaveCount(0);
@@ -467,33 +451,36 @@ test.describe("custom dictionary", () => {
   test.describe("with motion", () => {
     test.use({ contextOptions: { reducedMotion: "no-preference" } });
 
-    test("fades and slides in and out", async ({ page }) => {
+    test("fades and zooms in and out", async ({ page }) => {
       await openApp(page);
+      const longEnoughForSlowFrames = "600ms";
+      await page.addStyleTag({
+        content: `[data-slot^="dialog-"] { animation-duration: ${longEnoughForSlowFrames} !important; }`,
+      });
       await page.evaluate(() => {
-        const transitions = new Set<string>();
-        Object.assign(window, { transitions });
-        document.addEventListener("transitionrun", ({ target, propertyName }) => {
-          const { classList } = target as Element;
-          for (const name of ["modal", "modal-backdrop", "modal-dialog"]) {
-            if (classList.contains(name)) transitions.add(`${name} ${propertyName}`);
-          }
+        const animations = new Set<string>();
+        Object.assign(window, { animations });
+        document.addEventListener("animationstart", ({ target, animationName }) => {
+          const { slot } = (target as HTMLElement).dataset;
+          if (slot?.startsWith("dialog-")) animations.add(`${slot} ${animationName}`);
         });
       });
-      const takeTransitions = () =>
-        page.evaluate(() => {
-          const { transitions } = window as unknown as { transitions: Set<string> };
-          const taken = [...transitions].sort();
-          transitions.clear();
-          return taken;
-        });
-      const expected = ["modal opacity", "modal-backdrop opacity", "modal-dialog transform"];
+      const animations = () =>
+        page.evaluate(() =>
+          [...(window as unknown as { animations: Set<string> }).animations].sort(),
+        );
+      const entered = ["dialog-backdrop enter", "dialog-content enter"];
+      const exited = ["dialog-backdrop exit", "dialog-content exit"];
 
       await openCustomDictionary(page);
-      await expect.poll(takeTransitions).toEqual(expected);
-      await page.waitForTimeout(400);
+      await expect.poll(animations).toEqual(entered);
+      await expect
+        .poll(() => page.getByRole("dialog").evaluate((element) => element.getAnimations().length))
+        .toBe(0);
       await page.keyboard.press("Escape");
       await expect(page.getByRole("dialog")).toHaveCount(0);
-      expect(await takeTransitions()).toEqual(expected);
+      await expect.poll(animations).toEqual([...entered, ...exited].sort());
+      await expect(page.locator('[data-slot="dialog-content"]')).toHaveCount(0);
     });
   });
 });

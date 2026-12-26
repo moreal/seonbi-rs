@@ -14,7 +14,7 @@ const SYSTEM_FONT_REPLACEMENT_CSS = [
   fontFaceCss("noto-sans-kr", EDITOR_FIRST_FONT),
   // A later face wins where the ranges overlap, so Latin text stays monospaced.
   fontFaceCss("noto-sans-mono", EDITOR_FIRST_FONT),
-  `:root { --bs-font-sans-serif: "${SANS}"; --bs-font-monospace: "${EDITOR_FIRST_FONT}"; }`,
+  `:root { font-family: "Geist Variable", "${SANS}"; --default-mono-font-family: "${EDITOR_FIRST_FONT}"; }`,
 ].join("\n");
 
 export const test = base.extend<{ pageProblems: string[] }>({
@@ -50,29 +50,30 @@ export const test = base.extend<{ pageProblems: string[] }>({
 export { expect };
 
 export function transformButton(page: Page) {
-  return page.locator("button.btn-lg");
+  return page.getByRole("button", { name: /^(Transform$|\(Loading|\(Error)/ });
+}
+
+export function sourcePane(page: Page) {
+  return page.getByRole("tabpanel").nth(0);
 }
 
 export function sourceEditor(page: Page) {
-  return page.locator(".tab-pane.active .highlighted-editor__input");
+  return sourcePane(page).getByRole("textbox");
 }
 
 export function resultPane(page: Page) {
-  return page.locator(".tab-content").nth(1).locator(".tab-pane.active");
+  return page.getByRole("tabpanel").nth(1);
 }
 
 export async function openApp(page: Page) {
   await page.goto("./");
   await expect(transformButton(page)).toHaveText("Transform");
   await expect(resultPane(page).locator("h1")).toBeVisible();
-  await expect(page.locator(".tab-pane.active .shiki")).toBeVisible();
+  await expect(sourcePane(page).locator(".shiki")).toBeVisible();
 }
 
 export async function selectTab(page: Page, name: string) {
-  const tab = page.getByRole("tab", { name, exact: true });
-  const { height } = (await tab.boundingBox())!;
-  const bottomLeftBesideGitHubCorner = { x: 4, y: height - 4 };
-  await tab.click({ position: bottomLeftBesideGitHubCorner });
+  await page.getByRole("tab", { name, exact: true }).click();
 }
 
 export async function transform(page: Page) {
@@ -96,7 +97,8 @@ export async function expectScreenshot(page: Page, name: string, { fullPage = tr
 
 async function reshapeResultText(page: Page) {
   await page.evaluate(() => {
-    const result = document.querySelectorAll<HTMLElement>(".tab-content")[1];
+    const result = document.querySelector<HTMLElement>(".rendered-result");
+    if (!result) return;
     result.style.display = "none";
     result.getBoundingClientRect();
     result.style.display = "";

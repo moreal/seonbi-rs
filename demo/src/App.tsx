@@ -440,32 +440,21 @@ export default function App() {
   return (
     <>
       <GitHubCorner />
-      <div class="container mt-3 safe-area-bottom">
-        <div class="row">
-          <div class="col">
-            <SourcePanel state={state()} dispatch={dispatch} highlighter={highlighter()} />
-          </div>
-          <div class="col">
-            <ResultPanel state={state()} dispatch={dispatch} highlighter={highlighter()} />
-          </div>
+      <main class="mx-auto flex max-w-6xl flex-col gap-6 px-4 pt-5 pb-[calc(1rem+env(safe-area-inset-bottom,0px))]">
+        <h1 class="text-xl font-semibold">Seonbi Demo</h1>
+        <div class="grid gap-6 md:grid-cols-2">
+          <SourcePanel state={state()} dispatch={dispatch} highlighter={highlighter()} />
+          <ResultPanel state={state()} dispatch={dispatch} highlighter={highlighter()} />
         </div>
-        <div class="row">
-          <div class="col">
-            <OptionsPanel state={state()} dispatch={dispatch} />
-          </div>
-        </div>
-        <div class="row mt-3">
-          <div class="col">
-            <TransformButton
-              wasmReady={wasmReady()}
-              wasmError={wasmError()}
-              sourceUnchanged={isSourceUnchanged(state())}
-              error={state().error}
-              onTransform={handleTransform}
-            />
-          </div>
-        </div>
-      </div>
+        <OptionsPanel state={state()} dispatch={dispatch} />
+        <TransformButton
+          wasmReady={wasmReady()}
+          wasmError={wasmError()}
+          sourceUnchanged={isSourceUnchanged(state())}
+          error={state().error}
+          onTransform={handleTransform}
+        />
+      </main>
     </>
   );
 }

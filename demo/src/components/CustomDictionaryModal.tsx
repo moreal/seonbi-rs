@@ -1,5 +1,13 @@
 import { flush } from "solid-js";
-import { Modal } from "./Modal";
+import { Alert, AlertDescription } from "~/components/ui/alert";
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "~/components/ui/dialog";
+import { Textarea } from "~/components/ui/textarea";
 import type { Dispatch } from "../types";
 
 interface CustomDictionaryModalProps {
@@ -23,30 +31,25 @@ export function CustomDictionaryModal(props: CustomDictionaryModalProps) {
   }
 
   return (
-    <Modal show={props.show} onHide={close}>
-      <div class="modal-header">
-        <h5 class="modal-title">Custom hanja readings ({props.entryCount})</h5>
-        <button type="button" class="btn-close" aria-label="Close" onClick={close} />
-      </div>
-      <div class="modal-body">
-        <textarea
-          class="form-control"
-          rows={24}
+    <Dialog open={props.show} onOpenChange={(open) => !open && close()}>
+      <DialogContent class="sm:max-w-3xl">
+        <DialogHeader>
+          <DialogTitle>Custom hanja readings ({props.entryCount})</DialogTitle>
+        </DialogHeader>
+        <Textarea
+          class="h-[60svh] resize-none"
+          aria-label="Custom hanja readings"
           placeholder={
             "Sino-Korean word \u2192 Hangul reading\n\u6F22\u5B57\u8A9E \u2192 \ud55c\uc790\uc5b4"
           }
           value={props.source}
           onInput={(event) => handleInput(event.currentTarget)}
         />
-        <div class="alert alert-warning mt-3" role="alert">
-          This data will be gone if you refresh this page.
-        </div>
-      </div>
-      <div class="modal-footer">
-        <button type="button" class="btn btn-outline-primary" onClick={close}>
-          Close
-        </button>
-      </div>
-    </Modal>
+        <Alert>
+          <AlertDescription>This data will be gone if you refresh this page.</AlertDescription>
+        </Alert>
+        <DialogFooter showCloseButton />
+      </DialogContent>
+    </Dialog>
   );
 }

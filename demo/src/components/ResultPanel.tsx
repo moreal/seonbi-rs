@@ -1,23 +1,15 @@
 import { createMemo, For, Match, Show, Switch } from "solid-js";
-import type { JSX } from "@solidjs/web";
 import type { HighlighterCore } from "shiki/core";
 import type { AppState, Dispatch, TransformResult } from "../types";
 import { parseHtmlWithoutInlineScripts } from "../html";
 import { renderMarkdown } from "../markdown";
-import { Tabs, type TabItem } from "./Tabs";
+import { PanelTabs, ScrollablePane, type PanelTab } from "./PanelTabs";
 
 interface ResultPanelProps {
   state: AppState;
   dispatch: Dispatch;
   highlighter: HighlighterCore | null;
 }
-
-const TAB_PANE_STYLE: JSX.CSSProperties = {
-  "margin-top": "1rem",
-  height: "calc(100vh - 450px)",
-  width: "540px",
-  overflow: "scroll",
-};
 
 function RenderView(props: { result: TransformResult }) {
   return (
@@ -56,8 +48,8 @@ function CodeView(props: { result: TransformResult; highlighter: HighlighterCore
   });
 
   return (
-    <Show when={html()} fallback={<pre>{props.result.content}</pre>}>
-      {(highlighted) => <div innerHTML={highlighted()} />}
+    <Show when={html()} fallback={<pre class="text-sm">{props.result.content}</pre>}>
+      {(highlighted) => <div class="text-sm" innerHTML={highlighted()} />}
     </Show>
   );
 }
@@ -65,32 +57,39 @@ function CodeView(props: { result: TransformResult; highlighter: HighlighterCore
 export function ResultPanel(props: ResultPanelProps) {
   const result = createMemo(() => props.state.result);
 
-  const tabs: TabItem[] = [
+  const tabs: PanelTab[] = [
     {
       key: "render",
       title: () => "Render",
       content: () => (
-        <div style={TAB_PANE_STYLE}>
-          <Show when={result()}>{(shown) => <RenderView result={shown()} />}</Show>
-        </div>
+        <ScrollablePane>
+          <Show when={result()}>
+            {(shown) => (
+              <div class="rendered-result prose max-w-none prose-neutral prose-h1:text-3xl prose-a:[font-weight:inherit] prose-blockquote:font-normal prose-blockquote:not-italic prose-code:font-normal prose-code:before:content-none prose-code:after:content-none">
+                <RenderView result={shown()} />
+              </div>
+            )}
+          </Show>
+        </ScrollablePane>
       ),
     },
     {
       key: "code",
       title: () => "Code",
       content: () => (
-        <div style={TAB_PANE_STYLE}>
+        <ScrollablePane>
           <Show when={result()}>
             {(shown) => <CodeView result={shown()} highlighter={props.highlighter} />}
           </Show>
-        </div>
+        </ScrollablePane>
       ),
     },
   ];
 
   return (
-    <Tabs
-      items={tabs}
+    <PanelTabs
+      label="Result"
+      tabs={tabs}
       activeKey={props.state.resultTab}
       onSelect={(tab) => props.dispatch({ type: "SET_RESULT_TAB", tab })}
     />
