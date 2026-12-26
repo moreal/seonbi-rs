@@ -1,51 +1,55 @@
-import { Modal, Button, Form, Alert } from "react-bootstrap";
-import type { Action } from "../types";
+import { flush } from "solid-js";
+import { Alert, AlertDescription } from "~/components/ui/alert";
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "~/components/ui/dialog";
+import { Textarea } from "~/components/ui/textarea";
+import type { Dispatch } from "../types";
 
 interface CustomDictionaryModalProps {
   show: boolean;
   source: string;
   entryCount: number;
-  dispatch: React.Dispatch<Action>;
+  dispatch: Dispatch;
 }
 
-export function CustomDictionaryModal({
-  show,
-  source,
-  entryCount,
-  dispatch,
-}: CustomDictionaryModalProps) {
+export function CustomDictionaryModal(props: CustomDictionaryModalProps) {
+  const close = () => props.dispatch({ type: "CLOSE_CUSTOM_DICTIONARY" });
+
+  function handleInput(textarea: HTMLTextAreaElement) {
+    props.dispatch({ type: "UPDATE_CUSTOM_DICTIONARY_SOURCE", source: textarea.value });
+    showNormalizedSource(textarea);
+  }
+
+  function showNormalizedSource(textarea: HTMLTextAreaElement) {
+    flush();
+    textarea.value = props.source;
+  }
+
   return (
-    <Modal show={show} onHide={() => dispatch({ type: "CLOSE_CUSTOM_DICTIONARY" })} size="lg">
-      <Modal.Header closeButton>
-        <Modal.Title as="h5">Custom hanja readings ({entryCount})</Modal.Title>
-      </Modal.Header>
-      <Modal.Body>
-        <Form.Control
-          as="textarea"
-          rows={24}
+    <Dialog open={props.show} onOpenChange={(open) => !open && close()}>
+      <DialogContent class="sm:max-w-3xl">
+        <DialogHeader>
+          <DialogTitle>Custom hanja readings ({props.entryCount})</DialogTitle>
+        </DialogHeader>
+        <Textarea
+          class="h-[60svh] resize-none"
+          aria-label="Custom hanja readings"
           placeholder={
             "Sino-Korean word \u2192 Hangul reading\n\u6F22\u5B57\u8A9E \u2192 \ud55c\uc790\uc5b4"
           }
-          value={source}
-          onChange={(e) =>
-            dispatch({
-              type: "UPDATE_CUSTOM_DICTIONARY_SOURCE",
-              source: e.target.value,
-            })
-          }
+          value={props.source}
+          onInput={(event) => handleInput(event.currentTarget)}
         />
-        <Alert variant="warning" className="mt-3">
-          This data will be gone if you refresh this page.
+        <Alert>
+          <AlertDescription>This data will be gone if you refresh this page.</AlertDescription>
         </Alert>
-      </Modal.Body>
-      <Modal.Footer>
-        <Button
-          variant="outline-primary"
-          onClick={() => dispatch({ type: "CLOSE_CUSTOM_DICTIONARY" })}
-        >
-          Close
-        </Button>
-      </Modal.Footer>
-    </Modal>
+        <DialogFooter showCloseButton />
+      </DialogContent>
+    </Dialog>
   );
 }

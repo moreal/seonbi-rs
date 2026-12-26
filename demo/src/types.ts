@@ -94,3 +94,5 @@ export type Action =
   | { type: "SHOW_CUSTOM_DICTIONARY" }
   | { type: "CLOSE_CUSTOM_DICTIONARY" }
   | { type: "UPDATE_CUSTOM_DICTIONARY_SOURCE"; source: string };
+
+export type Dispatch = (action: Action) => void;

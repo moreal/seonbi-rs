@@ -1,17 +1,19 @@
 import { defineConfig } from "vite";
-import react from "@vitejs/plugin-react";
+import solid from "@solidjs/vite-plugin";
+import tailwindcss from "@tailwindcss/vite";
 import wasm from "vite-plugin-wasm";
 import path from "path";
 
 export default defineConfig({
+  resolve: { tsconfigPaths: true },
   base: "/seonbi-rs/",
-  plugins: [react(), wasm()],
+  plugins: [solid(), tailwindcss(), wasm()],
   optimizeDeps: {
     exclude: ["@seonbi/wasm"],
   },
   server: {
     fs: {
-      allow: [__dirname, path.resolve(__dirname, "../crates/wasm/pkg")],
+      allow: [import.meta.dirname, path.resolve(import.meta.dirname, "../crates/wasm/pkg")],
     },
   },
 });

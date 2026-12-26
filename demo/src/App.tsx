@@ -1,5 +1,4 @@
-import { useReducer, useCallback, useEffect } from "react";
-import { Container, Row, Col } from "react-bootstrap";
+import { createEffect, createSignal, untrack } from "solid-js";
 import type { Configuration } from "@seonbi/wasm";
 import { transform } from "./wasm";
 import { useWasm } from "./hooks/useWasm";
@@ -404,68 +403,58 @@ function isSourceUnchanged(state: AppState): boolean {
 }
 
 export default function App() {
-  const [state, dispatch] = useReducer(reducer, null, createInitialState);
+  const [state, setState] = createSignal(createInitialState());
+  const dispatch = (action: Action) => setState((current) => reducer(current, action));
   const { ready: wasmReady, error: wasmError } = useWasm();
-  const { highlighter } = useShiki();
+  const highlighter = useShiki();
 
-  const handleTransform = useCallback(() => {
+  function handleTransform() {
+    const current = state();
     try {
-      const config = buildConfiguration(state);
+      const config = buildConfiguration(current);
       const isHtml =
-        state.source.contentType === "text/html" ||
-        state.source.contentType === "application/xhtml+xml";
-      const input = isHtml ? state.source.html : (state.source.text ?? "");
+        current.source.contentType === "text/html" ||
+        current.source.contentType === "application/xhtml+xml";
+      const input = isHtml ? current.source.html : (current.source.text ?? "");
       const output = transform(config, input);
       dispatch({
         type: "TRANSFORM_SUCCESS",
-        result: { content: output, contentType: state.source.contentType },
-        source: { ...state.source },
-        preset: state.preset,
-        customOptions: getCustomOptionsForComparison(state),
-        customDictionary: { ...state.customDictionary },
+        result: { content: output, contentType: current.source.contentType },
+        source: { ...current.source },
+        preset: current.preset,
+        customOptions: getCustomOptionsForComparison(current),
+        customDictionary: { ...current.customDictionary },
       });
     } catch (err) {
       dispatch({ type: "TRANSFORM_ERROR", error: String(err) });
     }
-  }, [state]);
+  }
 
-  useEffect(() => {
-    if (wasmReady) {
-      handleTransform();
+  const transformInitialSource = () => untrack(handleTransform);
+  createEffect(wasmReady, (ready) => {
+    if (ready) {
+      transformInitialSource();
     }
-  }, [wasmReady]);
-
-  const sourceUnchanged = isSourceUnchanged(state);
+  });
 
   return (
     <>
       <GitHubCorner />
-      <Container className="mt-3 safe-area-bottom">
-        <Row>
-          <Col>
-            <SourcePanel state={state} dispatch={dispatch} highlighter={highlighter} />
-          </Col>
-          <Col>
-            <ResultPanel state={state} dispatch={dispatch} highlighter={highlighter} />
-          </Col>
-        </Row>
-        <Row>
-          <Col>
-            <OptionsPanel state={state} dispatch={dispatch} />
-          </Col>
-        </Row>
-        <Row className="mt-3">
-          <Col>
-            <TransformButton
-              wasmReady={wasmReady}
-              wasmError={wasmError}
-              sourceUnchanged={sourceUnchanged}
-              error={state.error}
-              onTransform={handleTransform}
-            />
-          </Col>
-        </Row>
-      </Container>
+      <main class="mx-auto flex max-w-6xl flex-col gap-6 px-4 pt-5 pb-[calc(1rem+env(safe-area-inset-bottom,0px))]">
+        <h1 class="text-xl font-semibold">Seonbi Demo</h1>
+        <div class="grid gap-6 md:grid-cols-2">
+          <SourcePanel state={state()} dispatch={dispatch} highlighter={highlighter()} />
+          <ResultPanel state={state()} dispatch={dispatch} highlighter={highlighter()} />
+        </div>
+        <OptionsPanel state={state()} dispatch={dispatch} />
+        <TransformButton
+          wasmReady={wasmReady()}
+          wasmError={wasmError()}
+          sourceUnchanged={isSourceUnchanged(state())}
+          error={state().error}
+          onTransform={handleTransform}
+        />
+      </main>
     </>
   );
 }

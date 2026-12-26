@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { createEffect, createMemo, createSignal, Show } from "solid-js";
 import type { HighlighterCore } from "shiki/core";
 
 type HighlightLanguage = "markdown" | "xml";
@@ -10,62 +10,57 @@ interface HighlightedEditorProps {
   highlighter: HighlighterCore | null;
 }
 
-function syncScrollPosition(
-  textarea: HTMLTextAreaElement | null,
-  highlight: HTMLDivElement | null,
-): void {
-  if (!textarea || !highlight) return;
-  highlight.scrollTop = textarea.scrollTop;
-  highlight.scrollLeft = textarea.scrollLeft;
-}
+export function HighlightedEditor(props: HighlightedEditorProps) {
+  let textarea: HTMLTextAreaElement | undefined;
+  let highlight: HTMLDivElement | undefined;
+  const [isComposing, setIsComposing] = createSignal(false);
 
-export function HighlightedEditor({
-  value,
-  onChange,
-  language,
-  highlighter,
-}: HighlightedEditorProps) {
-  const textareaRef = useRef<HTMLTextAreaElement>(null);
-  const highlightRef = useRef<HTMLDivElement>(null);
-  const [isComposing, setIsComposing] = useState(false);
-
-  const html = useMemo(() => {
-    if (!highlighter || !language) {
+  const value = createMemo(() => props.value);
+  const html = createMemo(() => {
+    if (!props.highlighter || !props.language) {
       return null;
     }
 
-    return highlighter.codeToHtml(value || " ", {
-      lang: language,
+    return props.highlighter.codeToHtml(value() || " ", {
+      lang: props.language,
       theme: "github-light",
     });
-  }, [value, language, highlighter]);
+  });
+  const shownHtml = createMemo(() => (isComposing() ? null : html()));
 
-  const showHighlight = html !== null && !isComposing;
+  function syncScrollPosition() {
+    if (!textarea || !highlight) return;
+    highlight.scrollTop = textarea.scrollTop;
+    highlight.scrollLeft = textarea.scrollLeft;
+  }
 
-  useEffect(() => {
-    syncScrollPosition(textareaRef.current, highlightRef.current);
-  }, [html, showHighlight]);
+  createEffect(shownHtml, syncScrollPosition);
 
   return (
-    <div className="highlighted-editor">
-      {showHighlight && (
-        <div
-          ref={highlightRef}
-          aria-hidden="true"
-          className="highlighted-editor__highlight"
-          dangerouslySetInnerHTML={{ __html: html }}
-        />
-      )}
+    <div class="relative h-full">
+      <Show when={shownHtml()}>
+        {(highlighted) => (
+          <div
+            ref={(element) => (highlight = element)}
+            aria-hidden="true"
+            class="highlighted-editor__highlight"
+            innerHTML={highlighted()}
+          />
+        )}
+      </Show>
       <textarea
-        ref={textareaRef}
-        className={`highlighted-editor__input${showHighlight ? " highlighted-editor__input--overlay" : ""}`}
-        spellCheck={false}
-        value={value}
+        ref={(element) => (textarea = element)}
+        class={[
+          "highlighted-editor__input",
+          { "highlighted-editor__input--overlay": shownHtml() !== null },
+        ]}
+        spellcheck="false"
+        value={value()}
         wrap="off"
-        onChange={(event) => onChange(event.target.value)}
+        onInput={(event) => props.onChange(event.currentTarget.value)}
         onCompositionEnd={() => setIsComposing(false)}
         onCompositionStart={() => setIsComposing(true)}
-        onScroll={() => syncScrollPosition(textareaRef.current, highlightRef.current)}
+        onScroll={syncScrollPosition}
       />
     </div>
   );
