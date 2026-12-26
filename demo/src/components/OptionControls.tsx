@@ -74,7 +74,10 @@ export function OptionRadios<T extends string>(props: OptionRadiosProps<T>) {
     >
       <For each={props.options}>
         {(option) => (
-          <div class="group flex items-center gap-2" data-disabled={props.disabled}>
+          <div
+            class="group flex items-center gap-2"
+            data-disabled={props.disabled ? "true" : undefined}
+          >
             <RadioGroupItem id={`${id}-${option.value}`} value={option.value} />
             <Label for={`${id}-${option.value}`} class="font-normal">
               {option.label}
