@@ -11,7 +11,7 @@ export default defineConfig({
   },
   server: {
     fs: {
-      allow: [__dirname, path.resolve(__dirname, "../crates/wasm/pkg")],
+      allow: [import.meta.dirname, path.resolve(import.meta.dirname, "../crates/wasm/pkg")],
     },
   },
 });
