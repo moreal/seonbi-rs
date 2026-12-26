@@ -12,6 +12,20 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@fontsource-variable/noto-sans-kr@npm:^6.0.0":
+  version: 6.0.0
+  resolution: "@fontsource-variable/noto-sans-kr@npm:6.0.0"
+  checksum: 10c0/3c8ebd0a80442f794b81a6487e625d85cc34e2ebf5992cd7d9942a300efce9ebc8fbbbd4036acee17a93774c8922ba406c25f76f694494cec110300628c4e494
+  languageName: node
+  linkType: hard
+
+"@fontsource-variable/noto-sans-mono@npm:^6.0.0":
+  version: 6.0.0
+  resolution: "@fontsource-variable/noto-sans-mono@npm:6.0.0"
+  checksum: 10c0/1a58fa838900648aa1a3e1d49ae83c6bf108e5961ad3d68459b37aca0addcdf14cc8f750aef124eb15df52670262a24a8aae0a00ede9f1dedfc06fc1dc7feff2
+  languageName: node
+  linkType: hard
+
 "@isaacs/cliui@npm:^9.0.0":
   version: 9.0.0
   resolution: "@isaacs/cliui@npm:9.0.0"
@@ -243,6 +257,17 @@ __metadata:
   version: 0.16.12
   resolution: "@oxlint/win32-x64@npm:0.16.12"
   conditions: os=win32 & cpu=x64
+  languageName: node
+  linkType: hard
+
+"@playwright/test@npm:1.63.0":
+  version: 1.63.0
+  resolution: "@playwright/test@npm:1.63.0"
+  dependencies:
+    playwright: "npm:1.63.0"
+  bin:
+    playwright: cli.js
+  checksum: 10c0/795cd06c2eb6cb6142e72792f4df8f97665aa8c551c16278a7f2b3f31664e0cff07ed3c066490da55daf2fe51bc18e9c1ec6cba05b2c37387a0c49ad63017db8
   languageName: node
   linkType: hard
 
@@ -525,6 +550,15 @@ __metadata:
   dependencies:
     "@types/unist": "npm:*"
   checksum: 10c0/84f403dbe582ee508fd9c7643ac781ad8597fcbfc9ccb8d4715a2c92e4545e5772cbd0dbdf18eda65789386d81b009967fdef01b24faf6640f817287f54d9c82
+  languageName: node
+  linkType: hard
+
+"@types/node@npm:^22":
+  version: 22.20.8
+  resolution: "@types/node@npm:22.20.8"
+  dependencies:
+    undici-types: "npm:~6.21.0"
+  checksum: 10c0/c94ee38f2611decd5389bfadf8198e021957cb4ff42256636b78289fc8816b5d51e7e8b30df4f685d7a415b68358736e372ca9c17551eb62687ee5dce60ca6c1
   languageName: node
   linkType: hard
 
@@ -1601,6 +1635,26 @@ __metadata:
   languageName: node
   linkType: hard
 
+"playwright-core@npm:1.63.0":
+  version: 1.63.0
+  resolution: "playwright-core@npm:1.63.0"
+  bin:
+    playwright-core: cli.js
+  checksum: 10c0/39c1ebae4029ca2e9371e00a5588d962038e24b6e0bdb7d0d27374dde04838f349b83ae0c8b3b648653d0935cba7fb9011f1201adaab9dd0db7801ad6c75e9aa
+  languageName: node
+  linkType: hard
+
+"playwright@npm:1.63.0":
+  version: 1.63.0
+  resolution: "playwright@npm:1.63.0"
+  dependencies:
+    playwright-core: "npm:1.63.0"
+  bin:
+    playwright: cli.js
+  checksum: 10c0/d1fd048a89be27c9aba6757dc4f70eff4a5163b49f439ad691767be8b2a482327d0dd1928b4f73c8fe0d8b33aab2c9dc2670424ab60f112d9e98e91b94e3b090
+  languageName: node
+  linkType: hard
+
 "postcss@npm:^8.5.35":
   version: 8.5.35
   resolution: "postcss@npm:8.5.35"
@@ -1861,7 +1915,11 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "seonbi-demo@workspace:."
   dependencies:
+    "@fontsource-variable/noto-sans-kr": "npm:^6.0.0"
+    "@fontsource-variable/noto-sans-mono": "npm:^6.0.0"
+    "@playwright/test": "npm:1.63.0"
     "@seonbi/wasm": "portal:../crates/wasm/pkg"
+    "@types/node": "npm:^22"
     "@types/react": "npm:^19.0.8"
     "@types/react-dom": "npm:^19.0.3"
     "@vitejs/plugin-react": "npm:^6.4.0"
@@ -2069,6 +2127,13 @@ __metadata:
   peerDependencies:
     react: ">=16.14.0"
   checksum: 10c0/bc9db6c82f69ed0e5c6b4ab057fb963a84e81b134b57b04b72975d6283f8d488bc7e617114547dda9e329d2156e538dc268816f52f821c40c12f1a2e3f7c703a
+  languageName: node
+  linkType: hard
+
+"undici-types@npm:~6.21.0":
+  version: 6.21.0
+  resolution: "undici-types@npm:6.21.0"
+  checksum: 10c0/c01ed51829b10aa72fc3ce64b747f8e74ae9b60eafa19a7b46ef624403508a54c526ffab06a14a26b3120d055e1104d7abe7c9017e83ced038ea5cf52f8d5e04
   languageName: node
   linkType: hard
 

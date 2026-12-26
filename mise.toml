@@ -151,3 +151,13 @@ run = "cd demo && yarn install && yarn build"
 [tasks.demo-lint]
 description = "Lint demo app"
 run = "cd demo && npx oxlint src/"
+
+[tasks.demo-test-visual]
+description = "Compare the built demo app with its visual baselines"
+depends = ["wasm-build"]
+run = "cd demo && yarn install && yarn test:visual"
+
+[tasks.demo-test-visual-update]
+description = "Update the visual baselines after an intended design change"
+depends = ["wasm-build"]
+run = "cd demo && yarn install && yarn test:visual:update"
