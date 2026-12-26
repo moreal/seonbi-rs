@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { createSignal, onSettled, type Accessor } from "solid-js";
 import { createHighlighterCore, type HighlighterCore } from "shiki/core";
 import { createJavaScriptRegexEngine } from "shiki/engine/javascript";
 
@@ -24,14 +24,14 @@ function getHighlighter(): Promise<HighlighterCore> {
   return highlighterPromise;
 }
 
-export function useShiki(): { highlighter: HighlighterCore | null } {
-  const [highlighter, setHighlighter] = useState<HighlighterCore | null>(null);
+export function useShiki(): Accessor<HighlighterCore | null> {
+  const [highlighter, setHighlighter] = createSignal<HighlighterCore | null>(null);
 
-  useEffect(() => {
+  onSettled(() => {
     getHighlighter()
-      .then(setHighlighter)
+      .then((loaded) => setHighlighter(() => loaded))
       .catch(() => {});
-  }, []);
+  });
 
-  return { highlighter };
+  return highlighter;
 }

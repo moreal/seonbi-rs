@@ -1,95 +1,98 @@
-import { useMemo } from "react";
-import { Tab, Tabs } from "react-bootstrap";
-import parse from "html-react-parser";
+import { createMemo, For, Match, Show, Switch } from "solid-js";
+import type { JSX } from "@solidjs/web";
 import type { HighlighterCore } from "shiki/core";
-import type { AppState, Action } from "../types";
+import type { AppState, Dispatch, TransformResult } from "../types";
+import { parseHtmlWithoutInlineScripts } from "../html";
 import { renderMarkdown } from "../markdown";
+import { Tabs, type TabItem } from "./Tabs";
 
 interface ResultPanelProps {
   state: AppState;
-  dispatch: React.Dispatch<Action>;
+  dispatch: Dispatch;
   highlighter: HighlighterCore | null;
 }
 
-const TAB_PANE_STYLE: React.CSSProperties = {
-  marginTop: "1rem",
+const TAB_PANE_STYLE: JSX.CSSProperties = {
+  "margin-top": "1rem",
   height: "calc(100vh - 450px)",
   width: "540px",
   overflow: "scroll",
 };
 
-function RenderView({ state }: { state: AppState }) {
-  if (!state.result) return null;
-
-  const { content, contentType } = state.result;
-
-  if (contentType === "text/plain") {
-    return (
-      <>
-        {content.split("\n").map((line, i) => (
-          <span key={i}>
-            {line}
-            <br />
-          </span>
-        ))}
-      </>
-    );
-  }
-
-  if (contentType === "text/markdown") {
-    const html = renderMarkdown(content);
-    return <>{parse(html)}</>;
-  }
-
-  // HTML or XHTML
-  return <>{parse(content)}</>;
+function RenderView(props: { result: TransformResult }) {
+  return (
+    <Switch fallback={<>{parseHtmlWithoutInlineScripts(props.result.content)}</>}>
+      <Match when={props.result.contentType === "text/plain"}>
+        <For each={props.result.content.split("\n")} keyed={false}>
+          {(line) => (
+            <span>
+              {line()}
+              <br />
+            </span>
+          )}
+        </For>
+      </Match>
+      <Match when={props.result.contentType === "text/markdown"}>
+        <>{parseHtmlWithoutInlineScripts(renderMarkdown(props.result.content))}</>
+      </Match>
+    </Switch>
+  );
 }
 
-function CodeView({
-  state,
-  highlighter,
-}: {
-  state: AppState;
-  highlighter: HighlighterCore | null;
-}) {
-  const content = state.result?.content ?? null;
-  const contentType = state.result?.contentType ?? null;
-
-  const html = useMemo(() => {
+function CodeView(props: { result: TransformResult; highlighter: HighlighterCore | null }) {
+  const html = createMemo(() => {
+    const { content, contentType } = props.result;
     if (
       !content ||
       !(contentType === "text/html" || contentType === "application/xhtml+xml") ||
-      !highlighter
+      !props.highlighter
     ) {
       return null;
     }
-    return highlighter.codeToHtml(content, {
+    return props.highlighter.codeToHtml(content, {
       lang: "xml",
       theme: "github-light",
     });
-  }, [content, contentType, highlighter]);
+  });
 
-  if (!state.result) return null;
-  if (html) return <div dangerouslySetInnerHTML={{ __html: html }} />;
-  return <pre>{state.result.content}</pre>;
+  return (
+    <Show when={html()} fallback={<pre>{props.result.content}</pre>}>
+      {(highlighted) => <div innerHTML={highlighted()} />}
+    </Show>
+  );
 }
 
-export function ResultPanel({ state, dispatch, highlighter }: ResultPanelProps) {
+export function ResultPanel(props: ResultPanelProps) {
+  const result = createMemo(() => props.state.result);
+
+  const tabs: TabItem[] = [
+    {
+      key: "render",
+      title: () => "Render",
+      content: () => (
+        <div style={TAB_PANE_STYLE}>
+          <Show when={result()}>{(shown) => <RenderView result={shown()} />}</Show>
+        </div>
+      ),
+    },
+    {
+      key: "code",
+      title: () => "Code",
+      content: () => (
+        <div style={TAB_PANE_STYLE}>
+          <Show when={result()}>
+            {(shown) => <CodeView result={shown()} highlighter={props.highlighter} />}
+          </Show>
+        </div>
+      ),
+    },
+  ];
+
   return (
     <Tabs
-      activeKey={state.resultTab}
-      onSelect={(k) => dispatch({ type: "SET_RESULT_TAB", tab: k ?? "render" })}
-    >
-      <Tab eventKey="render" title="Render">
-        <div style={TAB_PANE_STYLE}>
-          <RenderView state={state} />
-        </div>
-      </Tab>
-      <Tab eventKey="code" title="Code">
-        <div style={TAB_PANE_STYLE}>
-          <CodeView state={state} highlighter={highlighter} />
-        </div>
-      </Tab>
-    </Tabs>
+      items={tabs}
+      activeKey={props.state.resultTab}
+      onSelect={(tab) => props.dispatch({ type: "SET_RESULT_TAB", tab })}
+    />
   );
 }

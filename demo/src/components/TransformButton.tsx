@@ -1,5 +1,3 @@
-import { Button } from "react-bootstrap";
-
 interface TransformButtonProps {
   wasmReady: boolean;
   wasmError: string | null;
@@ -8,35 +6,22 @@ interface TransformButtonProps {
   onTransform: () => void;
 }
 
-export function TransformButton({
-  wasmReady,
-  wasmError,
-  sourceUnchanged,
-  error,
-  onTransform,
-}: TransformButtonProps) {
-  const disabled = !wasmReady || sourceUnchanged;
-
-  let label: string;
-  if (wasmError) {
-    label = `(Error: ${wasmError})`;
-  } else if (!wasmReady) {
-    label = "(Loading WASM...)";
-  } else if (error) {
-    label = `(Error: ${error})`;
-  } else {
-    label = "Transform";
-  }
+export function TransformButton(props: TransformButtonProps) {
+  const label = () => {
+    if (props.wasmError) return `(Error: ${props.wasmError})`;
+    if (!props.wasmReady) return "(Loading WASM...)";
+    if (props.error) return `(Error: ${props.error})`;
+    return "Transform";
+  };
 
   return (
-    <Button
-      variant={error || wasmError ? "secondary" : "primary"}
-      size="lg"
-      className="w-100"
-      disabled={disabled}
-      onClick={onTransform}
+    <button
+      type="button"
+      class={["btn btn-lg w-100", props.error || props.wasmError ? "btn-secondary" : "btn-primary"]}
+      disabled={!props.wasmReady || props.sourceUnchanged}
+      onClick={() => props.onTransform()}
     >
-      {label}
-    </Button>
+      {label()}
+    </button>
   );
 }

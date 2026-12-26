@@ -1,11 +1,11 @@
 import { defineConfig } from "vite";
-import react from "@vitejs/plugin-react";
+import solid from "@solidjs/vite-plugin";
 import wasm from "vite-plugin-wasm";
 import path from "path";
 
 export default defineConfig({
   base: "/seonbi-rs/",
-  plugins: [react(), wasm()],
+  plugins: [solid(), wasm()],
   optimizeDeps: {
     exclude: ["@seonbi/wasm"],
   },

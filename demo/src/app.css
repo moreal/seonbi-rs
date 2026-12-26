@@ -74,3 +74,28 @@
   display: block;
   min-height: 100%;
 }
+
+dialog.modal {
+  max-width: none;
+  max-height: none;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+}
+
+dialog.modal::backdrop {
+  background: transparent;
+}
+
+@starting-style {
+  .tab-pane.fade,
+  .modal.fade,
+  .modal-backdrop.fade {
+    opacity: 0;
+  }
+
+  .modal.fade .modal-dialog {
+    transform: translate(0, -50px);
+  }
+}

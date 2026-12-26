@@ -14,22 +14,18 @@
   },
   "dependencies": {
     "@seonbi/wasm": "portal:../crates/wasm/pkg",
+    "@solidjs/web": "^2.0.6",
     "bootstrap": "^5.3.3",
-    "html-react-parser": "^5.2.4",
     "marked": "^15.0.7",
-    "react": "^19.0.0",
-    "react-bootstrap": "^2.10.7",
-    "react-dom": "^19.0.0",
-    "shiki": "^3.22.0"
+    "shiki": "^3.22.0",
+    "solid-js": "^2.0.6"
   },
   "devDependencies": {
     "@fontsource-variable/noto-sans-kr": "^6.0.0",
     "@fontsource-variable/noto-sans-mono": "^6.0.0",
     "@playwright/test": "1.63.0",
+    "@solidjs/vite-plugin": "^3.0.1",
     "@types/node": "^22",
-    "@types/react": "^19.0.8",
-    "@types/react-dom": "^19.0.3",
-    "@vitejs/plugin-react": "^6.4.0",
     "oxfmt": "^0.37.0",
     "oxlint": "^0.16.6",
     "typescript": "~5.7.2",

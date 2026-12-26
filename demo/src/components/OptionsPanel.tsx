@@ -1,8 +1,8 @@
-import { Form, Row, Col, Button } from "react-bootstrap";
+import { OptionCheck } from "./OptionCheck";
 import { CustomDictionaryModal } from "./CustomDictionaryModal";
 import type {
   AppState,
-  Action,
+  Dispatch,
   CustomOptions,
   QuoteOption,
   CiteOption,
@@ -13,19 +13,20 @@ import type {
 
 interface OptionsPanelProps {
   state: AppState;
-  dispatch: React.Dispatch<Action>;
+  dispatch: Dispatch;
 }
 
-export function OptionsPanel({ state, dispatch }: OptionsPanelProps) {
-  const isCustom = state.preset === "custom";
-  const opts = state.lastCustomOptions;
-  const hanjaActive = isCustom && opts.hanja !== null;
-  const arrowActive = isCustom && opts.arrow !== null;
+export function OptionsPanel(props: OptionsPanelProps) {
+  const isCustom = () => props.state.preset === "custom";
+  const opts = () => props.state.lastCustomOptions;
+  const hanjaActive = () => isCustom() && opts().hanja !== null;
+  const arrowActive = () => isCustom() && opts().arrow !== null;
+  const dictionarySize = () => Object.keys(props.state.customDictionary).length;
 
   function updateCustom(partial: Partial<CustomOptions>) {
-    dispatch({
+    props.dispatch({
       type: "SET_CUSTOM_OPTIONS",
-      options: { ...opts, ...partial },
+      options: { ...opts(), ...partial },
     });
   }
 
@@ -54,7 +55,7 @@ export function OptionsPanel({ state, dispatch }: OptionsPanelProps) {
     updateCustom({
       arrow: {
         bidirArrow: checked,
-        doubleArrow: opts.arrow?.doubleArrow ?? false,
+        doubleArrow: opts().arrow?.doubleArrow ?? false,
       },
     });
   }
@@ -62,7 +63,7 @@ export function OptionsPanel({ state, dispatch }: OptionsPanelProps) {
   function toggleDouble(checked: boolean) {
     updateCustom({
       arrow: {
-        bidirArrow: opts.arrow?.bidirArrow ?? false,
+        bidirArrow: opts().arrow?.bidirArrow ?? false,
         doubleArrow: checked,
       },
     });
@@ -101,7 +102,7 @@ export function OptionsPanel({ state, dispatch }: OptionsPanelProps) {
       updateCustom({
         hanja: {
           rendering,
-          reading: opts.hanja?.reading ?? {
+          reading: opts().hanja?.reading ?? {
             initialSoundLaw: true,
             useDictionaries: new Set<string>(),
             dictionary: {},
@@ -112,18 +113,20 @@ export function OptionsPanel({ state, dispatch }: OptionsPanelProps) {
   }
 
   function toggleISL(checked: boolean) {
-    if (!opts.hanja) return;
+    const { hanja } = opts();
+    if (!hanja) return;
     updateCustom({
       hanja: {
-        ...opts.hanja,
-        reading: { ...opts.hanja.reading, initialSoundLaw: checked },
+        ...hanja,
+        reading: { ...hanja.reading, initialSoundLaw: checked },
       },
     });
   }
 
   function toggleKrStdict(checked: boolean) {
-    if (!opts.hanja) return;
-    const dicts = new Set(opts.hanja.reading.useDictionaries);
+    const { hanja } = opts();
+    if (!hanja) return;
+    const dicts = new Set(hanja.reading.useDictionaries);
     if (checked) {
       dicts.add("kr-stdict");
     } else {
@@ -131,289 +134,262 @@ export function OptionsPanel({ state, dispatch }: OptionsPanelProps) {
     }
     updateCustom({
       hanja: {
-        ...opts.hanja,
-        reading: { ...opts.hanja.reading, useDictionaries: dicts },
+        ...hanja,
+        reading: { ...hanja.reading, useDictionaries: dicts },
       },
     });
   }
 
   function setContentType(value: string) {
-    dispatch({ type: "SET_CONTENT_TYPE", contentType: value as ContentType });
+    props.dispatch({ type: "SET_CONTENT_TYPE", contentType: value as ContentType });
   }
 
   return (
-    <Form>
-      {/* Row 1: Preset */}
-      <Row className="mb-2">
-        <Form.Label column sm={1}>
-          Preset
-        </Form.Label>
-        <Col sm={11} className="mt-2">
-          <Form.Check
-            id="preset-ko-kr"
-            inline
-            type="radio"
-            name="preset"
-            label="South Korean"
-            checked={state.preset === "ko-kr"}
-            onChange={() => dispatch({ type: "SET_PRESET", preset: "ko-kr" })}
-          />
-          <Form.Check
-            id="preset-ko-kp"
-            inline
-            type="radio"
-            name="preset"
-            label="North Korean"
-            checked={state.preset === "ko-kp"}
-            onChange={() => dispatch({ type: "SET_PRESET", preset: "ko-kp" })}
-          />
-          <Form.Check
-            id="preset-custom"
-            inline
-            type="radio"
-            name="preset"
-            label="Custom"
-            checked={state.preset === "custom"}
-            onChange={() => dispatch({ type: "SET_PRESET", preset: "custom" })}
-          />
-        </Col>
-      </Row>
+    <>
+      <form>
+        {/* Row 1: Preset */}
+        <div class="row mb-2">
+          <label class="form-label col-form-label col-sm-1">Preset</label>
+          <div class="col-sm-11 mt-2">
+            <OptionCheck
+              id="preset-ko-kr"
+              type="radio"
+              name="preset"
+              label="South Korean"
+              checked={props.state.preset === "ko-kr"}
+              onChange={() => props.dispatch({ type: "SET_PRESET", preset: "ko-kr" })}
+            />
+            <OptionCheck
+              id="preset-ko-kp"
+              type="radio"
+              name="preset"
+              label="North Korean"
+              checked={props.state.preset === "ko-kp"}
+              onChange={() => props.dispatch({ type: "SET_PRESET", preset: "ko-kp" })}
+            />
+            <OptionCheck
+              id="preset-custom"
+              type="radio"
+              name="preset"
+              label="Custom"
+              checked={props.state.preset === "custom"}
+              onChange={() => props.dispatch({ type: "SET_PRESET", preset: "custom" })}
+            />
+          </div>
+        </div>
 
-      {/* Row 2: Quotes + Punctuation */}
-      <Row className="mb-2">
-        <Form.Label column sm={1}>
-          Quotes
-        </Form.Label>
-        <Col sm={6} className="mt-2">
-          <Form.Check
-            id="quote-curved"
-            inline
-            type="radio"
-            name="quote"
-            label="Curved quotes"
-            disabled={!isCustom}
-            checked={isCustom && opts.quote === "CurvedQuotes"}
-            onChange={() => setQuote("CurvedQuotes")}
-          />
-          <Form.Check
-            id="quote-guillemets"
-            inline
-            type="radio"
-            name="quote"
-            label="Guillemets"
-            disabled={!isCustom}
-            checked={isCustom && opts.quote === "Guillemets"}
-            onChange={() => setQuote("Guillemets")}
-          />
-          <Form.Check
-            id="quote-curved-q"
-            inline
-            type="radio"
-            name="quote"
-            label={<>Curved quotes with &lt;q&gt;</>}
-            disabled={!isCustom}
-            checked={isCustom && opts.quote === "CurvedSingleQuotesWithQ"}
-            onChange={() => setQuote("CurvedSingleQuotesWithQ")}
-          />
-        </Col>
-        <Form.Label column sm={1}>
-          Punctuation
-        </Form.Label>
-        <Col sm={4} className="mt-2">
-          <Form.Check
-            id="punct-ellipsis"
-            inline
-            type="checkbox"
-            label="Ellipsis"
-            disabled={!isCustom}
-            checked={isCustom && opts.ellipsis}
-            onChange={(e) => toggleEllipsis(e.target.checked)}
-          />
-          <Form.Check
-            id="punct-em-dash"
-            inline
-            type="checkbox"
-            label="Em dash"
-            disabled={!isCustom}
-            checked={isCustom && opts.emDash}
-            onChange={(e) => toggleEmDash(e.target.checked)}
-          />
-        </Col>
-      </Row>
+        {/* Row 2: Quotes + Punctuation */}
+        <div class="row mb-2">
+          <label class="form-label col-form-label col-sm-1">Quotes</label>
+          <div class="col-sm-6 mt-2">
+            <OptionCheck
+              id="quote-curved"
+              type="radio"
+              name="quote"
+              label="Curved quotes"
+              disabled={!isCustom()}
+              checked={isCustom() && opts().quote === "CurvedQuotes"}
+              onChange={() => setQuote("CurvedQuotes")}
+            />
+            <OptionCheck
+              id="quote-guillemets"
+              type="radio"
+              name="quote"
+              label="Guillemets"
+              disabled={!isCustom()}
+              checked={isCustom() && opts().quote === "Guillemets"}
+              onChange={() => setQuote("Guillemets")}
+            />
+            <OptionCheck
+              id="quote-curved-q"
+              type="radio"
+              name="quote"
+              label={<>Curved quotes with &lt;q&gt;</>}
+              disabled={!isCustom()}
+              checked={isCustom() && opts().quote === "CurvedSingleQuotesWithQ"}
+              onChange={() => setQuote("CurvedSingleQuotesWithQ")}
+            />
+          </div>
+          <label class="form-label col-form-label col-sm-1">Punctuation</label>
+          <div class="col-sm-4 mt-2">
+            <OptionCheck
+              id="punct-ellipsis"
+              type="checkbox"
+              label="Ellipsis"
+              disabled={!isCustom()}
+              checked={isCustom() && opts().ellipsis}
+              onChange={toggleEllipsis}
+            />
+            <OptionCheck
+              id="punct-em-dash"
+              type="checkbox"
+              label="Em dash"
+              disabled={!isCustom()}
+              checked={isCustom() && opts().emDash}
+              onChange={toggleEmDash}
+            />
+          </div>
+        </div>
 
-      {/* Row 3: Arrow + Citation */}
-      <Row className="mb-2">
-        <Form.Label column sm={1}>
-          Arrow
-        </Form.Label>
-        <Col sm={6} className="mt-2">
-          <Form.Check
-            id="arrow-toggle"
-            inline
-            type="checkbox"
-            label="Arrow"
-            disabled={!isCustom}
-            checked={arrowActive}
-            onChange={(e) => toggleArrow(e.target.checked)}
-          />
-          <Form.Check
-            id="arrow-bidir"
-            inline
-            type="checkbox"
-            label="Bidirection"
-            disabled={!arrowActive}
-            checked={arrowActive && (opts.arrow?.bidirArrow ?? false)}
-            onChange={(e) => toggleBidir(e.target.checked)}
-          />
-          <Form.Check
-            id="arrow-double"
-            inline
-            type="checkbox"
-            label="Double"
-            disabled={!arrowActive}
-            checked={arrowActive && (opts.arrow?.doubleArrow ?? false)}
-            onChange={(e) => toggleDouble(e.target.checked)}
-          />
-        </Col>
-        <Form.Label column sm={1}>
-          Citation
-        </Form.Label>
-        <Col sm={4}>
-          <Form.Select
-            disabled={!isCustom}
-            value={isCustom ? (opts.cite ?? "") : ""}
-            onChange={(e) => setCite(e.target.value)}
-          >
-            <option value="">As is</option>
-            <option value="AngleQuotes">Angle quotes</option>
-            <option value="AngleQuotesWithCite">Angle quotes with &lt;cite&gt;</option>
-            <option value="CornerBrackets">Corner brackets</option>
-            <option value="CornerBracketsWithCite">Corner brackets with &lt;cite&gt;</option>
-          </Form.Select>
-        </Col>
-      </Row>
+        {/* Row 3: Arrow + Citation */}
+        <div class="row mb-2">
+          <label class="form-label col-form-label col-sm-1">Arrow</label>
+          <div class="col-sm-6 mt-2">
+            <OptionCheck
+              id="arrow-toggle"
+              type="checkbox"
+              label="Arrow"
+              disabled={!isCustom()}
+              checked={arrowActive()}
+              onChange={toggleArrow}
+            />
+            <OptionCheck
+              id="arrow-bidir"
+              type="checkbox"
+              label="Bidirection"
+              disabled={!arrowActive()}
+              checked={arrowActive() && (opts().arrow?.bidirArrow ?? false)}
+              onChange={toggleBidir}
+            />
+            <OptionCheck
+              id="arrow-double"
+              type="checkbox"
+              label="Double"
+              disabled={!arrowActive()}
+              checked={arrowActive() && (opts().arrow?.doubleArrow ?? false)}
+              onChange={toggleDouble}
+            />
+          </div>
+          <label class="form-label col-form-label col-sm-1">Citation</label>
+          <div class="col-sm-4">
+            <select
+              class="form-select"
+              disabled={!isCustom()}
+              value={isCustom() ? (opts().cite ?? "") : ""}
+              onChange={(e) => setCite(e.currentTarget.value)}
+            >
+              <option value="">As is</option>
+              <option value="AngleQuotes">Angle quotes</option>
+              <option value="AngleQuotesWithCite">Angle quotes with &lt;cite&gt;</option>
+              <option value="CornerBrackets">Corner brackets</option>
+              <option value="CornerBracketsWithCite">Corner brackets with &lt;cite&gt;</option>
+            </select>
+          </div>
+        </div>
 
-      {/* Row 4: Hanja */}
-      <Row className="mb-2">
-        <Form.Label column sm={1}>
-          Hanja
-        </Form.Label>
-        <Col sm={4}>
-          <Form.Select
-            disabled={!isCustom}
-            value={isCustom && opts.hanja ? opts.hanja.rendering : ""}
-            onChange={(e) => setHanjaRendering(e.target.value)}
-          >
-            <option value="">As is</option>
-            <option value="HangulOnly">Hangul only</option>
-            <option value="HanjaInParentheses">Hanja in parentheses</option>
-            <option value="DisambiguatingHanjaInParentheses">
-              Disambiguating hanja in parentheses
-            </option>
-            <option value="HanjaInRuby">Hanja in &lt;ruby&gt;</option>
-          </Form.Select>
-        </Col>
-        <Col sm={2}>
-          <Button
-            variant="outline-secondary"
-            size="sm"
-            className="p-2"
-            disabled={!hanjaActive}
-            onClick={() => dispatch({ type: "SHOW_CUSTOM_DICTIONARY" })}
-          >
-            Custom dictionary ({Object.keys(state.customDictionary).length})
-          </Button>
-        </Col>
-        <Col sm={5} className="mt-2">
-          <Form.Check
-            id="hanja-isl"
-            inline
-            type="checkbox"
-            label="Initial Sound Law"
-            disabled={!hanjaActive}
-            checked={hanjaActive && (opts.hanja?.reading.initialSoundLaw ?? false)}
-            onChange={(e) => toggleISL(e.target.checked)}
-          />
-          <Form.Check
-            id="hanja-kr-stdict"
-            inline
-            type="checkbox"
-            label="South Korean Standard Dictionary"
-            disabled={!hanjaActive}
-            checked={hanjaActive && (opts.hanja?.reading.useDictionaries.has("kr-stdict") ?? false)}
-            onChange={(e) => toggleKrStdict(e.target.checked)}
-          />
-        </Col>
-      </Row>
+        {/* Row 4: Hanja */}
+        <div class="row mb-2">
+          <label class="form-label col-form-label col-sm-1">Hanja</label>
+          <div class="col-sm-4">
+            <select
+              class="form-select"
+              disabled={!isCustom()}
+              value={(isCustom() && opts().hanja?.rendering) || ""}
+              onChange={(e) => setHanjaRendering(e.currentTarget.value)}
+            >
+              <option value="">As is</option>
+              <option value="HangulOnly">Hangul only</option>
+              <option value="HanjaInParentheses">Hanja in parentheses</option>
+              <option value="DisambiguatingHanjaInParentheses">
+                Disambiguating hanja in parentheses
+              </option>
+              <option value="HanjaInRuby">Hanja in &lt;ruby&gt;</option>
+            </select>
+          </div>
+          <div class="col-sm-2">
+            <button
+              type="button"
+              class="btn btn-outline-secondary btn-sm p-2"
+              disabled={!hanjaActive()}
+              onClick={() => props.dispatch({ type: "SHOW_CUSTOM_DICTIONARY" })}
+            >
+              Custom dictionary ({dictionarySize()})
+            </button>
+          </div>
+          <div class="col-sm-5 mt-2">
+            <OptionCheck
+              id="hanja-isl"
+              type="checkbox"
+              label="Initial Sound Law"
+              disabled={!hanjaActive()}
+              checked={hanjaActive() && (opts().hanja?.reading.initialSoundLaw ?? false)}
+              onChange={toggleISL}
+            />
+            <OptionCheck
+              id="hanja-kr-stdict"
+              type="checkbox"
+              label="South Korean Standard Dictionary"
+              disabled={!hanjaActive()}
+              checked={
+                hanjaActive() && (opts().hanja?.reading.useDictionaries.has("kr-stdict") ?? false)
+              }
+              onChange={toggleKrStdict}
+            />
+          </div>
+        </div>
 
-      {/* Row 5: Stop + Type */}
-      <Row className="mb-2">
-        <Form.Label column sm={1}>
-          Stop
-        </Form.Label>
-        <Col sm={6} className="mt-2">
-          <Form.Check
-            id="stop-horizontal"
-            inline
-            type="radio"
-            name="stop"
-            label="Horizontal"
-            disabled={!isCustom}
-            checked={isCustom && opts.stop === "Horizontal"}
-            onChange={() => setStop("Horizontal")}
-          />
-          <Form.Check
-            id="stop-horizontal-slashes"
-            inline
-            type="radio"
-            name="stop"
-            label="Horizontal with slashes"
-            disabled={!isCustom}
-            checked={isCustom && opts.stop === "HorizontalWithSlashes"}
-            onChange={() => setStop("HorizontalWithSlashes")}
-          />
-          <Form.Check
-            id="stop-vertical"
-            inline
-            type="radio"
-            name="stop"
-            label="Vertical"
-            disabled={!isCustom}
-            checked={isCustom && opts.stop === "Vertical"}
-            onChange={() => setStop("Vertical")}
-          />
-          <Form.Check
-            id="stop-as-is"
-            inline
-            type="radio"
-            name="stop"
-            label="As is"
-            disabled={!isCustom}
-            checked={isCustom && opts.stop === null}
-            onChange={() => setStop("")}
-          />
-        </Col>
-        <Form.Label column sm={1}>
-          Type
-        </Form.Label>
-        <Col sm={4}>
-          <Form.Select
-            value={state.source.contentType}
-            onChange={(e) => setContentType(e.target.value)}
-          >
-            <option value="text/html">HTML</option>
-            <option value="application/xhtml+xml">XHTML</option>
-            <option value="text/plain">Plain text</option>
-            <option value="text/markdown">Markdown</option>
-          </Form.Select>
-        </Col>
-      </Row>
+        {/* Row 5: Stop + Type */}
+        <div class="row mb-2">
+          <label class="form-label col-form-label col-sm-1">Stop</label>
+          <div class="col-sm-6 mt-2">
+            <OptionCheck
+              id="stop-horizontal"
+              type="radio"
+              name="stop"
+              label="Horizontal"
+              disabled={!isCustom()}
+              checked={isCustom() && opts().stop === "Horizontal"}
+              onChange={() => setStop("Horizontal")}
+            />
+            <OptionCheck
+              id="stop-horizontal-slashes"
+              type="radio"
+              name="stop"
+              label="Horizontal with slashes"
+              disabled={!isCustom()}
+              checked={isCustom() && opts().stop === "HorizontalWithSlashes"}
+              onChange={() => setStop("HorizontalWithSlashes")}
+            />
+            <OptionCheck
+              id="stop-vertical"
+              type="radio"
+              name="stop"
+              label="Vertical"
+              disabled={!isCustom()}
+              checked={isCustom() && opts().stop === "Vertical"}
+              onChange={() => setStop("Vertical")}
+            />
+            <OptionCheck
+              id="stop-as-is"
+              type="radio"
+              name="stop"
+              label="As is"
+              disabled={!isCustom()}
+              checked={isCustom() && opts().stop === null}
+              onChange={() => setStop("")}
+            />
+          </div>
+          <label class="form-label col-form-label col-sm-1">Type</label>
+          <div class="col-sm-4">
+            <select
+              class="form-select"
+              value={props.state.source.contentType}
+              onChange={(e) => setContentType(e.currentTarget.value)}
+            >
+              <option value="text/html">HTML</option>
+              <option value="application/xhtml+xml">XHTML</option>
+              <option value="text/plain">Plain text</option>
+              <option value="text/markdown">Markdown</option>
+            </select>
+          </div>
+        </div>
+      </form>
       <CustomDictionaryModal
-        show={state.customDictionaryModalOpen}
-        source={state.customDictionarySource}
-        entryCount={Object.keys(state.customDictionary).length}
-        dispatch={dispatch}
+        show={props.state.customDictionaryModalOpen}
+        source={props.state.customDictionarySource}
+        entryCount={dictionarySize()}
+        dispatch={props.dispatch}
       />
-    </Form>
+    </>
   );
 }

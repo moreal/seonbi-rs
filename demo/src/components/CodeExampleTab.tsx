@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { createMemo, Show } from "solid-js";
 import type { HighlighterCore } from "shiki/core";
 
 interface CodeExampleTabProps {
@@ -7,18 +7,19 @@ interface CodeExampleTabProps {
   highlighter: HighlighterCore | null;
 }
 
-export function CodeExampleTab({ code, language, highlighter }: CodeExampleTabProps) {
-  const html = useMemo(() => {
-    if (!highlighter) return null;
-    return highlighter.codeToHtml(code, {
-      lang: language,
+export function CodeExampleTab(props: CodeExampleTabProps) {
+  const code = createMemo(() => props.code);
+  const html = createMemo(() => {
+    if (!props.highlighter) return null;
+    return props.highlighter.codeToHtml(code(), {
+      lang: props.language,
       theme: "github-light",
     });
-  }, [code, language, highlighter]);
+  });
 
-  if (!html) {
-    return <pre>{code}</pre>;
-  }
-
-  return <div dangerouslySetInnerHTML={{ __html: html }} />;
+  return (
+    <Show when={html()} fallback={<pre>{code()}</pre>}>
+      {(highlighted) => <div innerHTML={highlighted()} />}
+    </Show>
+  );
 }
