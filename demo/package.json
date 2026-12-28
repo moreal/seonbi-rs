@@ -42,6 +42,7 @@
     "vite-plugin-wasm": "^3.4.1"
   },
   "resolutions": {
+    "@tailwindcss/typography/postcss-selector-parser": "^6.1.6",
     "node-gyp/tar": "^8.0.0",
     "oxfmt/tinypool": "^2.1.2"
   },
